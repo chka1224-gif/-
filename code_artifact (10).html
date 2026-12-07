@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Нээлтийн лаборатори: Ижил суурьтай зэргүүдийг үржүүлэх</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX CSS & JS CDN for crisp math formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <!-- Google Fonts: Nunito & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #eef2ff 0%, #f0f9ff 45%, #fdf4ff 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.55); opacity: 0; }
+            75% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(3deg); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        @keyframes mergePulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); box-shadow: 0 0 25px rgba(99, 102, 241, 0.25); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-pop {
+            animation: popIn 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .animate-float {
+            animation: floatSlow 4s ease-in-out infinite;
+        }
+
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .animate-merge {
+            animation: mergePulse 0.6s ease-in-out;
+        }
+
+        /* Hide number spinners */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Glassmorphism Card */
+        .lab-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(14px);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 12px 30px -6px rgba(79, 70, 229, 0.08), 0 4px 12px -2px rgba(14, 165, 233, 0.06);
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #4f46e5;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.4);
+            margin-top: -7px;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-200 selection:text-indigo-900 pb-12">
+
+    <!-- Confetti Overlay -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Decorative Floating Math Symbols (Background Accents) -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 opacity-25 select-none">
+        <div class="absolute top-24 left-6 text-5xl font-black text-indigo-300 animate-float">a<sup class="text-2xl">m</sup></div>
+        <div class="absolute top-1/3 right-8 text-6xl font-black text-emerald-300 animate-float" style="animation-delay: 1s;">·</div>
+        <div class="absolute bottom-24 left-12 text-5xl font-black text-purple-300 animate-float" style="animation-delay: 2s;">2<sup class="text-2xl">n</sup></div>
+    </div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-indigo-100 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 text-white flex items-center justify-center font-black text-xl shadow-md">
+                    🔬
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-2.5 py-0.5 rounded-full">7-р анги • Математик</span>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full hidden sm:inline-block">Нээлтийн лаборатори</span>
+                    </div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 leading-tight mt-0.5">Ижил суурьтай зэргүүдийг үржүүлэх</h1>
+                </div>
+            </div>
+
+            <!-- Progress & Controls -->
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <div class="bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-2xl flex items-center gap-2">
+                    <span class="text-xs font-extrabold text-emerald-700">Үндсэн туршилт:</span>
+                    <span class="text-sm sm:text-base font-black text-emerald-800"><span id="core-count">0</span> / 4</span>
+                </div>
+                <button onclick="toggleSound()" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 transition-colors flex items-center gap-1.5 text-xs sm:text-sm font-extrabold" title="Дуу асаах/унтраах">
+                    <span id="sound-icon" class="text-lg leading-none">🔊</span>
+                    <span id="sound-label" class="hidden md:inline">Дуу асаалттай</span>
+                </button>
+                <button onclick="resetAllLab()" class="px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-extrabold text-xs sm:text-sm transition-colors flex items-center gap-1.5" title="Бүх туршилтыг шинээр эхлүүлэх">
+                    <span>🔄</span>
+                    <span class="hidden sm:inline">Шинээр эхлэх</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="relative z-10 max-w-6xl mx-auto px-4 pt-6 sm:pt-8 space-y-8">
+
+        <!-- ========================================================= -->
+        <!-- АЛХАМ 1: ИНТЕРАКТИВ ЗАДЛАН ШИНЖЛЭХ ЛАБОРАТОРИ             -->
+        <!-- ========================================================= -->
+        <section class="lab-card rounded-3xl p-5 sm:p-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 font-extrabold text-xs mb-2">
+                        <span>АЛХАМ 1</span> • <span>Интерактив задлан шинжлэх лаборатори</span>
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-black text-slate-800">Зэргүүдийг задалж, нийт үржигдэхүүний тоог тоолъё</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-1">Доорх <b>4 үндсэн туршилт</b>-аас сонгох эсвэл өөрийн дуртай суурь, илтгэгчийг тохируулан зэргүүдийг задалж, нэгтгээд ажиглаарай.</p>
+                </div>
+
+                <!-- Mode Switcher: Preset vs Custom -->
+                <div class="inline-flex bg-slate-100 p-1.5 rounded-2xl self-start md:self-center shrink-0">
+                    <button id="btn-mode-preset" onclick="setExplorerMode('preset')" class="px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white text-indigo-700 shadow-sm transition-all">
+                        📌 4 үндсэн туршилт
+                    </button>
+                    <button id="btn-mode-custom" onclick="setExplorerMode('custom')" class="px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm text-slate-600 hover:text-indigo-700 transition-all">
+                        🎛️ Чөлөөт тохиргоо
+                    </button>
+                </div>
+            </div>
+
+            <!-- PRESET SELECTOR BAR -->
+            <div id="preset-selector-bar" class="mt-6">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">Туршилт сонгох (Дарж сонгоно уу):</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="preset-cards-container">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- CUSTOM SLIDERS BAR (Hidden by default) -->
+            <div id="custom-selector-bar" class="hidden mt-6 bg-indigo-50/60 border-2 border-indigo-100 rounded-2xl p-4 sm:p-5">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
+                    <!-- Base Picker -->
+                    <div>
+                        <label for="baseInput" class="block text-xs font-extrabold uppercase text-indigo-800 mb-2">1. Зэргийн суурь (a) сонгох:</label>
+                        <div class="flex flex-wrap gap-1.5" id="custom-base-buttons">
+                            <button type="button" onclick="updateCustomBase('2')" class="custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-indigo-600 text-white shadow-sm">2</button>
+                            <button type="button" onclick="updateCustomBase('3')" class="custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-white text-slate-700 border border-slate-200 hover:border-indigo-400">3</button>
+                            <button type="button" onclick="updateCustomBase('5')" class="custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-white text-slate-700 border border-slate-200 hover:border-indigo-400">5</button>
+                            <button type="button" onclick="updateCustomBase('7')" class="custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-white text-slate-700 border border-slate-200 hover:border-indigo-400">7</button>
+                            <button type="button" onclick="updateCustomBase('10')" class="custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-white text-slate-700 border border-slate-200 hover:border-indigo-400">10</button>
+                            <button type="button" onclick="updateCustomBase('a')" class="custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-white text-slate-700 border border-slate-200 hover:border-indigo-400">a</button>
+                            <button type="button" onclick="updateCustomBase('b')" class="custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-white text-slate-700 border border-slate-200 hover:border-indigo-400">b</button>
+                            <button type="button" onclick="updateCustomBase('x')" class="custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-white text-slate-700 border border-slate-200 hover:border-indigo-400">x</button>
+                        </div>
+                        <input type="hidden" id="baseInput" value="2">
+                    </div>
+                    <!-- Exponent m Slider -->
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold text-blue-800 mb-2">
+                            <label for="expMInput">2. Эхний зэргийн илтгэгч (m):</label>
+                            <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white" id="custom-m-val">3</span>
+                        </div>
+                        <input type="range" id="expMInput" min="1" max="6" value="3" oninput="updateCustomExponents()" class="w-full">
+                    </div>
+                    <!-- Exponent n Slider -->
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold text-emerald-800 mb-2">
+                            <label for="expNInput">3. Дараагийн зэргийн илтгэгч (n):</label>
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white" id="custom-n-val">2</span>
+                        </div>
+                        <input type="range" id="expNInput" min="1" max="6" value="2" oninput="updateCustomExponents()" class="w-full">
+                    </div>
+                </div>
+            </div>
+
+            <!-- INTERACTIVE VISUALIZATION WORKBENCH -->
+            <div class="mt-6 bg-gradient-to-b from-slate-50 to-indigo-50/30 border-2 border-slate-200/80 rounded-3xl p-5 sm:p-7">
+                <!-- Expression Display & Expand Action -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 mb-6">
+                    <div id="workbench-katex-expression" class="bg-white px-7 py-4 rounded-2xl border-2 border-indigo-100 shadow-sm text-3xl sm:text-4xl font-black text-slate-800">
+                        <!-- KaTeX rendered here -->
+                    </div>
+                    <button id="btn-expand-powers" onclick="triggerExpandAnimation()" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-base shadow-lg shadow-indigo-200 transition-all transform hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2">
+                        <span>✨</span>
+                        <span>Зэргүүдийг задлах</span>
+                    </button>
+                </div>
+
+                <!-- Expanded Factor Groups Stage -->
+                <div id="expansion-stage" class="hidden space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Group 1 (Indigo) -->
+                        <div class="bg-white/90 border-2 border-indigo-100 rounded-2xl p-4 text-center shadow-xs">
+                            <div class="text-xs font-extrabold uppercase tracking-wide text-indigo-700 mb-2.5 flex items-center justify-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                                <span>Эхний зэрэг: <span id="group1-title"></span> (<span id="group1-count"></span> үржигдэхүүн)</span>
+                            </div>
+                            <div id="group1-blocks" class="flex flex-wrap items-center justify-center gap-2 min-h-[48px]"></div>
+                        </div>
+
+                        <!-- Group 2 (Purple) -->
+                        <div class="bg-white/90 border-2 border-purple-100 rounded-2xl p-4 text-center shadow-xs">
+                            <div class="text-xs font-extrabold uppercase tracking-wide text-purple-700 mb-2.5 flex items-center justify-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
+                                <span>Дараагийн зэрэг: <span id="group2-title"></span> (<span id="group2-count"></span> үржигдэхүүн)</span>
+                            </div>
+                            <div id="group2-blocks" class="flex flex-wrap items-center justify-center gap-2 min-h-[48px]"></div>
+                        </div>
+                    </div>
+
+                    <!-- Merge & Count Action -->
+                    <div class="text-center">
+                        <button id="btn-merge-blocks" onclick="triggerMergeAnimation()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-sm sm:text-base shadow-md shadow-amber-200 transition-all transform hover:scale-105 active:scale-95 inline-flex items-center gap-2">
+                            <span>➕ Блокуудыг нэгтгэх</span>
+                        </button>
+                    </div>
+
+                    <!-- Combined Result Container & Student Verification -->
+                    <div id="merged-verification-card" class="bg-white border-2 border-purple-200 rounded-2xl p-5 sm:p-6 shadow-sm animate-merge">
+                        <div class="text-center mb-4">
+                            <span id="remaining-badge-label" class="inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-700 font-extrabold text-xs mb-2">Нэгтгэсэн нийт үржигдэхүүнүүд</span>
+                            <div id="merged-blocks-row" class="flex flex-wrap items-center justify-center gap-1.5 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 min-h-[58px]">
+                                <!-- Combined blocks -->
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col md:flex-row items-center justify-center gap-4 pt-2">
+                            <p class="text-sm sm:text-base font-extrabold text-slate-700 text-center md:text-left">
+                                Нийт <span id="verify-base-label" class="text-indigo-600 font-black">2</span> үржигдэхүүний тоо (шинэ илтгэгч) хэд вэ? Зэрэг хэлбэрээр бичнэ үү:
+                            </p>
+
+                            <div class="flex items-center gap-3">
+                                <div class="inline-flex items-start bg-indigo-50/80 px-4 py-2.5 rounded-2xl border-2 border-indigo-200">
+                                    <span id="verify-fixed-base" class="text-3xl font-black text-indigo-700 leading-none pt-1">2</span>
+                                    <input type="number" id="verify-exp-input" min="1" max="25" placeholder="?" class="w-12 h-9 -mt-1.5 ml-1.5 text-center text-lg font-black rounded-xl border-2 border-rose-400 focus:border-rose-600 focus:outline-none bg-white text-rose-600 shadow-inner" aria-label="Шинэ илтгэгч">
+                                </div>
+                                <button onclick="verifyWorkbenchAnswer()" class="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold shadow-md shadow-emerald-200 transition-transform active:scale-95">
+                                    Шалгах ✓
+                                </button>
+                            </div>
+                        </div>
+
+                        <p id="workbench-feedback" class="text-center text-sm font-extrabold mt-3 min-h-[20px]"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- АЛХАМ 2: АЖИГЛАЛТЫН ХҮСНЭГТ (OBSERVATION TABLE)           -->
+        <!-- ========================================================= -->
+        <section class="lab-card rounded-3xl p-5 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-700 font-extrabold text-xs mb-2">
+                        <span>АЛХАМ 2</span> • <span>Ажиглалтын хүснэгт</span>
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-black text-slate-800">Үр дүнгүүдээ хүснэгтэд нэгтгэн ажиглая</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-1">Дээрх 4 үндсэн туршилтыг хийхэд хүснэгт автоматаар бөглөгдөнө. Эсвэл чи <b>хүснэгтийн нүдэнд шууд хариугаа бичиж</b> шалгаж болно!</p>
+                </div>
+                <button onclick="checkAllTableRows()" class="self-start sm:self-center px-4 py-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-800 font-extrabold text-xs sm:text-sm transition-colors shrink-0">
+                    ✓ Хүснэгт шалгах
+                </button>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl border-2 border-slate-200 shadow-sm">
+                <table class="w-full text-left border-collapse bg-white text-sm sm:text-base">
+                    <thead>
+                        <tr class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-extrabold">
+                            <th class="py-3.5 px-4 whitespace-nowrap">Туршилт (a<sup>m</sup> · a<sup>n</sup>)</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">Задалсан хэлбэр</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Үржигдэхүүний тоо (m + n)</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Зэргийн хэлбэр (a<sup>m+n</sup>)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="observation-tbody" class="divide-y divide-slate-200 font-bold">
+                        <!-- Dynamically rendered 4 core rows -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- АЛХАМ 3: ДҮГНЭЛТ БА ДҮРЭМ БҮТЭЭХ (FORMULATING THE RULE)    -->
+        <!-- ========================================================= -->
+        <section id="rule-section" class="rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 text-white shadow-xl relative overflow-hidden transition-all">
+            <div class="relative z-10">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white font-extrabold text-xs">
+                        <span>АЛХАМ 3</span> • <span>Дүгнэлт ба Дүрэм бүтээх</span>
+                    </span>
+                    <span id="rule-unlock-hint" class="text-xs font-bold text-indigo-100 bg-black/20 px-3 py-1 rounded-full">
+                        Хүснэгтийн зүй тогтлыг ажиглаад дүрмээ бүтээгээрэй!
+                    </span>
+                </div>
+
+                <h2 class="text-2xl sm:text-3xl font-black mb-2">Математикийн шинэ чанарыг томьёолъё! 🧠</h2>
+                <p class="text-indigo-100 text-sm sm:text-base mb-6">Ажиглалтын хүснэгтийн үр дүнг сайтар хараад, зөв үг болон тэмдгийг сонгон өгүүлбэр ба томьёог гүйцээгээрэй.</p>
+
+                <!-- Interactive Fill-in-the-blank Card -->
+                <div class="bg-white text-slate-800 rounded-2xl p-5 sm:p-7 shadow-lg space-y-6">
+                    <!-- Sentence Builder -->
+                    <div class="text-base sm:text-xl font-extrabold leading-relaxed text-slate-700 bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
+                        «Ижил суурьтай зэргүүдийг үржүүлэхэд зэргийн
+                        <select id="rule-select-word1" class="mx-1 my-1 px-3 py-1.5 rounded-xl border-2 border-indigo-400 bg-indigo-50 text-indigo-800 font-black focus:outline-none focus:ring-2 focus:ring-indigo-300 cursor-pointer">
+                            <option value="">-- сонгох --</option>
+                            <option value="base">суурь</option>
+                            <option value="exp">илтгэгч</option>
+                        </select>-ийг хэвээр бичиж, зэргийн
+                        <select id="rule-select-word2" class="mx-1 my-1 px-3 py-1.5 rounded-xl border-2 border-purple-400 bg-purple-50 text-purple-800 font-black focus:outline-none focus:ring-2 focus:ring-purple-300 cursor-pointer">
+                            <option value="">-- сонгох --</option>
+                            <option value="exp">илтгэгч</option>
+                            <option value="base">суурь</option>
+                        </select>-үүдийг
+                        <select id="rule-select-op" class="mx-1 my-1 px-3 py-1.5 rounded-xl border-2 border-emerald-400 bg-emerald-50 text-emerald-800 font-black focus:outline-none focus:ring-2 focus:ring-emerald-300 cursor-pointer">
+                            <option value="">-- сонгох --</option>
+                            <option value="add">нэмнэ</option>
+                            <option value="sub">хасна</option>
+                            <option value="mul">үржүүлнэ</option>
+                        </select>.»
+                    </div>
+
+                    <!-- Algebraic Formula Builder -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 py-2">
+                        <span class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-slate-500">Ерөнхий томьёо:</span>
+                        <div class="bg-purple-50 border-2 border-purple-200 px-6 py-4 rounded-2xl flex items-center gap-3 text-2xl sm:text-3xl font-black">
+                            <span id="katex-formula-left"></span>
+                            <span class="text-slate-400">=</span>
+                            <div class="inline-flex items-start">
+                                <span class="text-indigo-700 italic font-serif text-3xl sm:text-4xl">a</span>
+                                <select id="rule-select-formula" class="-mt-2 ml-1.5 px-2.5 py-1 rounded-xl border-2 border-rose-400 bg-white text-rose-600 text-base sm:text-lg font-black focus:outline-none cursor-pointer shadow-sm">
+                                    <option value="">?</option>
+                                    <option value="m+n">m + n</option>
+                                    <option value="m-n">m − n</option>
+                                    <option value="m*n">m · n</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action & Feedback -->
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-slate-100">
+                        <p id="rule-check-feedback" class="text-sm font-extrabold text-slate-600 text-center sm:text-left"></p>
+                        <button onclick="checkFinalRule()" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-black text-base shadow-lg shadow-indigo-200 transition-all transform hover:-translate-y-0.5 active:scale-95">
+                            Дүрмээ шалгах ✨
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CELEBRATORY SUMMARY CARD (Reveals upon discovering the rule) -->
+                <div id="discovery-success-card" class="hidden mt-6 bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-900 rounded-3xl p-6 sm:p-7 shadow-2xl border-4 border-white animate-pop">
+                    <div class="flex flex-col md:flex-row items-center justify-between gap-5">
+                        <div class="flex items-start sm:items-center gap-4">
+                            <div class="w-16 h-16 rounded-2xl bg-white text-4xl flex items-center justify-center shadow-md shrink-0">
+                                🏆
+                            </div>
+                            <div>
+                                <h3 class="text-xl sm:text-2xl font-black text-slate-900">Баяр хүргэе! Та математикийн шинэ чанарыг нээлээ!</h3>
+                                <p class="text-sm sm:text-base font-bold text-slate-800 mt-1">
+                                    Ижил суурьтай зэргүүдийг үржүүлэхэд зэргийн суурь хэвээр бичиж, зэргийн илтгэгчүүдийг нэмнэ:
+                                    <span id="katex-final-summary" class="inline-block bg-white/90 px-3 py-1 rounded-xl ml-1 text-indigo-800 shadow-sm"></span>
+                                </p>
+                            </div>
+                        </div>
+                        <button onclick="resetAllLab()" class="w-full md:w-auto whitespace-nowrap px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold shadow-lg transition-transform active:scale-95">
+                            🔄 Дахин турших / Шинээр эхлэх
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT LOGIC                                          -->
+    <!-- ========================================================= -->
+    <script>
+        // --- 1. WEB AUDIO API SOUND EFFECTS ---
+        let soundEnabled = true;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            const lbl = document.getElementById('sound-label');
+            if (lbl) lbl.textContent = soundEnabled ? 'Дуу асаалттай' : 'Дуу унтраалттай';
+        }
+
+        function playNote(freq, type = 'sine', duration = 0.16, delay = 0, vol = 0.12) {
+            if (!soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playClickSound() { playNote(480, 'sine', 0.08, 0, 0.08); }
+        function playExpandSound() {
+            playNote(392.00, 'sine', 0.1, 0, 0.09);
+            playNote(523.25, 'sine', 0.12, 0.07, 0.09);
+        }
+        function playMergeSound() {
+            playNote(523.25, 'triangle', 0.1, 0, 0.1);
+            playNote(659.25, 'triangle', 0.12, 0.07, 0.1);
+        }
+        function playChimeSound() {
+            playNote(587.33, 'triangle', 0.15, 0, 0.13);   // D5
+            playNote(880.00, 'triangle', 0.25, 0.1, 0.13); // A5
+        }
+        function playThudSound() {
+            playNote(165, 'sawtooth', 0.16, 0, 0.1);
+            playNote(130, 'sawtooth', 0.22, 0.12, 0.1);
+        }
+        function playFanfareSound() {
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((n, idx) => playNote(n, 'triangle', 0.22, idx * 0.11, 0.15));
+        }
+
+        // --- 2. CONFETTI CANVAS ANIMATION ---
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const palette = ['#4f46e5', '#10b981', '#ec4899', '#f59e0b', '#06b6d4', '#8b5cf6'];
+            const pieces = Array.from({ length: 110 }, () => ({
+                x: canvas.width * (0.2 + Math.random() * 0.6),
+                y: canvas.height * 0.55,
+                vx: (Math.random() - 0.5) * 18,
+                vy: (Math.random() - 0.85) * 18 - 4,
+                w: Math.random() * 10 + 5,
+                h: Math.random() * 6 + 4,
+                color: palette[Math.floor(Math.random() * palette.length)],
+                angle: Math.random() * 360,
+                spin: (Math.random() - 0.5) * 14
+            }));
+
+            let frame = 0;
+            function drawConfetti() {
+                frame++;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let active = false;
+
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.45; // gravity
+                    p.vx *= 0.99;
+                    p.angle += p.spin;
+
+                    if (p.y < canvas.height + 30) {
+                        active = true;
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate((p.angle * Math.PI) / 180);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        ctx.restore();
+                    }
+                });
+
+                if (active && frame < 240) {
+                    requestAnimationFrame(drawConfetti);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+
+            drawConfetti();
+        }
+
+        // --- 3. CORE DATA & STATE (MULTIPLICATION: a^m · a^n) ---
+        const coreExperiments = [
+            { id: 0, base: '2', m: 3, n: 2, completed: false },
+            { id: 1, base: '3', m: 2, n: 4, completed: false },
+            { id: 2, base: '5', m: 1, n: 3, completed: false },
+            { id: 3, base: 'a', m: 4, n: 2, completed: false }
+        ];
+
+        let explorerMode = 'preset'; // 'preset' | 'custom'
+        let activePresetIdx = 0;
+        let customState = { base: '2', m: 3, n: 2 };
+        let isMergedState = false;
+
+        function getCurrentExperiment() {
+            if (explorerMode === 'preset') {
+                return coreExperiments[activePresetIdx];
+            }
+            return { id: -1, base: customState.base, m: customState.m, n: customState.n, completed: false };
+        }
+
+        // Helper to render KaTeX safely
+        function renderMath(el, tex) {
+            if (!el) return;
+            try {
+                katex.render(tex, el, { throwOnError: false });
+            } catch (e) {
+                el.textContent = tex;
+            }
+        }
+
+        // --- 4. EXPLORER MODE & CONTROLS ---
+        function setExplorerMode(mode) {
+            playClickSound();
+            explorerMode = mode;
+            const btnPreset = document.getElementById('btn-mode-preset');
+            const btnCustom = document.getElementById('btn-mode-custom');
+            const barPreset = document.getElementById('preset-selector-bar');
+            const barCustom = document.getElementById('custom-selector-bar');
+
+            if (mode === 'preset') {
+                btnPreset.className = 'px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white text-indigo-700 shadow-sm transition-all';
+                btnCustom.className = 'px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm text-slate-600 hover:text-indigo-700 transition-all';
+                barPreset.classList.remove('hidden');
+                barCustom.classList.add('hidden');
+            } else {
+                btnCustom.className = 'px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white text-indigo-700 shadow-sm transition-all';
+                btnPreset.className = 'px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm text-slate-600 hover:text-indigo-700 transition-all';
+                barCustom.classList.remove('hidden');
+                barPreset.classList.add('hidden');
+            }
+            refreshWorkbenchDisplay();
+        }
+
+        function renderPresetCards() {
+            const container = document.getElementById('preset-cards-container');
+            container.innerHTML = coreExperiments.map((item, idx) => {
+                const isSelected = explorerMode === 'preset' && activePresetIdx === idx;
+                let cardStyle = 'bg-white border-slate-200 hover:border-indigo-400 text-slate-700';
+                if (item.completed) cardStyle = 'bg-emerald-50/80 border-emerald-300 text-emerald-900';
+                if (isSelected) cardStyle = 'bg-indigo-50 border-indigo-600 text-indigo-900 ring-2 ring-indigo-200';
+
+                return `
+                    <button onclick="selectPreset(${idx})" class="p-3.5 rounded-2xl border-2 transition-all text-left flex items-center justify-between ${cardStyle}">
+                        <div>
+                            <div class="text-[11px] font-extrabold uppercase opacity-60">Туршилт ${idx + 1}</div>
+                            <div class="text-lg sm:text-xl font-black mt-0.5">${item.base}<sup>${item.m}</sup> · ${item.base}<sup>${item.n}</sup></div>
+                        </div>
+                        <span class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-black ${item.completed ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'}">
+                            ${item.completed ? '✓' : (idx + 1)}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectPreset(idx) {
+            playClickSound();
+            activePresetIdx = idx;
+            renderPresetCards();
+            refreshWorkbenchDisplay();
+        }
+
+        function updateCustomBase(baseChar) {
+            playClickSound();
+            customState.base = baseChar;
+            const baseInput = document.getElementById('baseInput');
+            if (baseInput) baseInput.value = baseChar;
+            document.querySelectorAll('.custom-base-btn').forEach(btn => {
+                if (btn.textContent.trim() === baseChar) {
+                    btn.className = 'custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-indigo-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'custom-base-btn w-9 h-9 rounded-xl font-black text-base bg-white text-slate-700 border border-slate-200 hover:border-indigo-400';
+                }
+            });
+            refreshWorkbenchDisplay();
+        }
+
+        function updateCustomExponents() {
+            const mSlider = document.getElementById('expMInput');
+            const nSlider = document.getElementById('expNInput');
+
+            customState.m = parseInt(mSlider.value, 10);
+            customState.n = parseInt(nSlider.value, 10);
+
+            document.getElementById('custom-m-val').textContent = customState.m;
+            document.getElementById('custom-n-val').textContent = customState.n;
+            refreshWorkbenchDisplay();
+        }
+
+        function refreshWorkbenchDisplay() {
+            const cur = getCurrentExperiment();
+            const exprEl = document.getElementById('workbench-katex-expression');
+            renderMath(exprEl, `${cur.base}^{${cur.m}} \\cdot ${cur.base}^{${cur.n}}`);
+
+            isMergedState = false;
+            document.getElementById('expansion-stage').classList.add('hidden');
+            document.getElementById('verify-exp-input').value = '';
+            document.getElementById('workbench-feedback').textContent = '';
+        }
+
+        // --- 5. EXPANSION & MERGING ANIMATION ---
+        function triggerExpandAnimation() {
+            playExpandSound();
+            const cur = getCurrentExperiment();
+            isMergedState = false;
+            const stage = document.getElementById('expansion-stage');
+            stage.classList.remove('hidden');
+
+            // Reset Merge Button
+            const mergeBtn = document.getElementById('btn-merge-blocks');
+            mergeBtn.disabled = false;
+            mergeBtn.className = 'px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-sm sm:text-base shadow-md shadow-amber-200 transition-all transform hover:scale-105 active:scale-95 inline-flex items-center gap-2';
+            mergeBtn.innerHTML = '<span>➕ Блокуудыг нэгтгэх</span>';
+
+            // Titles
+            document.getElementById('group1-title').innerHTML = `${cur.base}<sup>${cur.m}</sup>`;
+            document.getElementById('group1-count').textContent = cur.m;
+            document.getElementById('group2-title').innerHTML = `${cur.base}<sup>${cur.n}</sup>`;
+            document.getElementById('group2-count').textContent = cur.n;
+
+            // Group 1 Blocks (Indigo)
+            const g1HTML = Array.from({ length: cur.m }, (_, i) =>
+                `<span class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-black text-lg flex items-center justify-center shadow-sm animate-pop" style="animation-delay: ${i * 0.06}s">${cur.base}</span>`
+            ).join('<span class="text-indigo-400 font-black">·</span>');
+            document.getElementById('group1-blocks').innerHTML = g1HTML;
+
+            // Group 2 Blocks (Purple)
+            const g2HTML = Array.from({ length: cur.n }, (_, i) =>
+                `<span class="w-10 h-10 rounded-xl bg-purple-600 text-white font-black text-lg flex items-center justify-center shadow-sm animate-pop" style="animation-delay: ${(cur.m + i) * 0.06}s">${cur.base}</span>`
+            ).join('<span class="text-purple-400 font-black">·</span>');
+            document.getElementById('group2-blocks').innerHTML = g2HTML;
+
+            renderMergedRow(cur, false);
+
+            document.getElementById('verify-base-label').textContent = cur.base;
+            document.getElementById('verify-fixed-base').textContent = cur.base;
+
+            const inp = document.getElementById('verify-exp-input');
+            inp.value = cur.completed ? (cur.m + cur.n) : '';
+            inp.focus();
+        }
+
+        function triggerMergeAnimation() {
+            if (isMergedState) return;
+            playMergeSound();
+            isMergedState = true;
+            const cur = getCurrentExperiment();
+
+            const mergeBtn = document.getElementById('btn-merge-blocks');
+            mergeBtn.disabled = true;
+            mergeBtn.className = 'px-6 py-3 rounded-2xl bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-sm sm:text-base inline-flex items-center gap-2 cursor-default';
+            mergeBtn.innerHTML = `<span>✓</span><span>Нийт ${cur.m + cur.n} үржигдэхүүн нэгдлээ!</span>`;
+
+            renderMergedRow(cur, true);
+            document.getElementById('verify-exp-input').focus();
+        }
+
+        function renderMergedRow(cur, merged) {
+            const rowEl = document.getElementById('merged-blocks-row');
+            const badgeEl = document.getElementById('remaining-badge-label');
+            const totalCount = cur.m + cur.n;
+
+            if (!merged) {
+                badgeEl.textContent = 'Дээрх "➕ Блокуудыг нэгтгэх" товчийг дарж бүх үржигдэхүүнийг нэг эгнээнд нэгтгэнэ үү';
+                rowEl.innerHTML = `<span class="text-xs sm:text-sm font-bold text-slate-400">Эхний ${cur.m} ширхэг "${cur.base}" ба дараагийн ${cur.n} ширхэг "${cur.base}"-ийг нэгтгэхэд нийт хэд болох вэ?</span>`;
+            } else {
+                badgeEl.textContent = `Нэгтгэсэн нийт үржигдэхүүнүүд (${cur.m} + ${cur.n} = ${totalCount})`;
+                const firstBlocks = Array.from({ length: cur.m }, (_, i) =>
+                    `<span class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-black text-lg flex items-center justify-center shadow-sm animate-pop" style="animation-delay: ${i * 0.05}s">${cur.base}</span>`
+                );
+                const secondBlocks = Array.from({ length: cur.n }, (_, i) =>
+                    `<span class="w-10 h-10 rounded-xl bg-purple-600 text-white font-black text-lg flex items-center justify-center shadow-sm animate-pop" style="animation-delay: ${(cur.m + i) * 0.05}s">${cur.base}</span>`
+                );
+                rowEl.innerHTML = [...firstBlocks, ...secondBlocks].join('<span class="text-slate-400 font-black">·</span>');
+            }
+        }
+
+        function verifyWorkbenchAnswer() {
+            const cur = getCurrentExperiment();
+            const val = parseInt(document.getElementById('verify-exp-input').value, 10);
+            const expected = cur.m + cur.n;
+            const fb = document.getElementById('workbench-feedback');
+
+            if (val === expected) {
+                if (!isMergedState) triggerMergeAnimation();
+                playChimeSound();
+                fb.className = 'text-center text-sm font-extrabold mt-3 text-emerald-600';
+                fb.innerHTML = `✅ Яг зөв! Нийт ${cur.m} + ${cur.n} = ${expected} ширхэг "${cur.base}" үржигдэхүүн болсон тул ${cur.base}<sup>${expected}</sup> боллоо.`;
+
+                if (explorerMode === 'preset' && !coreExperiments[activePresetIdx].completed) {
+                    coreExperiments[activePresetIdx].completed = true;
+                    renderPresetCards();
+                    renderObservationTable();
+                }
+            } else {
+                playThudSound();
+                fb.className = 'text-center text-sm font-extrabold mt-3 text-rose-600 animate-shake';
+                if (val === Math.abs(cur.m - cur.n)) {
+                    fb.innerHTML = `⚠️ Үржүүлэх үйлдэл дээр илтгэгчүүдийг хасахгүй, харин нэмнэ (${cur.m} + ${cur.n})!`;
+                } else {
+                    fb.innerHTML = `❌ Дахин тоолоод үзээрэй: Нийт хэдэн ширхэг "${cur.base}" үржигдэхүүн байна вэ?`;
+                }
+            }
+        }
+
+        // --- 6. OBSERVATION TABLE (AUTO-FILL OR DIRECT EDIT) ---
+        function renderObservationTable() {
+            const tbody = document.getElementById('observation-tbody');
+            let completedCount = 0;
+
+            tbody.innerHTML = coreExperiments.map((row, idx) => {
+                if (row.completed) completedCount++;
+                const total = row.m + row.n;
+                const firstStr = Array.from({ length: row.m }, () => `<span class="text-indigo-700 font-black">${row.base}</span>`).join('·');
+                const secondStr = Array.from({ length: row.n }, () => `<span class="text-purple-700 font-black">${row.base}</span>`).join('·');
+
+                return `
+                    <tr id="obs-row-${idx}" class="transition-colors ${row.completed ? 'bg-emerald-50/40' : 'hover:bg-slate-50'}">
+                        <!-- 1. Multiplication expression -->
+                        <td class="py-3.5 px-4 font-black text-lg text-indigo-700 whitespace-nowrap">
+                            ${row.base}<sup>${row.m}</sup> · ${row.base}<sup>${row.n}</sup>
+                        </td>
+
+                        <!-- 2. Expanded multiplication form -->
+                        <td class="py-3.5 px-4 text-slate-700 font-extrabold whitespace-nowrap">
+                            ${row.completed
+                                ? `<div class="inline-flex items-center gap-1.5 text-xs sm:text-sm bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                                     <span>${firstStr}</span>
+                                     <span class="text-slate-400">·</span>
+                                     <span>${secondStr}</span>
+                                   </div>`
+                                : `<button onclick="selectPreset(${idx}); triggerExpandAnimation();" class="text-xs px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-extrabold transition-colors">✨ Задалж харах</button>`
+                            }
+                        </td>
+
+                        <!-- 3. Total number of factors (m + n) -->
+                        <td class="py-3.5 px-4 text-center">
+                            ${row.completed
+                                ? `<span class="inline-flex items-center justify-center px-2.5 h-8 rounded-full bg-emerald-100 text-emerald-800 font-black text-sm">${row.m} + ${row.n} = ${total}</span>`
+                                : `<input type="number" id="tbl-total-${idx}" onchange="checkTableRowDirect(${idx})" placeholder="?" class="w-12 h-9 text-center font-black rounded-xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none bg-white text-slate-800">`
+                            }
+                        </td>
+
+                        <!-- 4. Resulting power form -->
+                        <td class="py-3.5 px-4 text-center">
+                            ${row.completed
+                                ? `<span class="px-3 py-1 rounded-xl bg-emerald-500 text-white font-black text-base shadow-xs">${row.base}<sup>${total}</sup></span>`
+                                : `<div class="inline-flex items-start justify-center">
+                                     <span class="text-lg font-black text-slate-700 pt-1">${row.base}</span>
+                                     <input type="number" id="tbl-exp-${idx}" onchange="checkTableRowDirect(${idx})" placeholder="?" class="w-10 h-7 -mt-1 ml-1 text-center text-xs font-black rounded-lg border-2 border-rose-300 focus:border-rose-500 focus:outline-none bg-white text-rose-600">
+                                   </div>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('core-count').textContent = completedCount;
+        }
+
+        function checkTableRowDirect(idx) {
+            const row = coreExperiments[idx];
+            const totalInput = document.getElementById(`tbl-total-${idx}`);
+            const expInput = document.getElementById(`tbl-exp-${idx}`);
+            const expected = row.m + row.n;
+
+            const tVal = totalInput ? parseInt(totalInput.value, 10) : NaN;
+            const eVal = expInput ? parseInt(expInput.value, 10) : NaN;
+
+            if (tVal === expected && (isNaN(eVal) || eVal === expected)) {
+                if (expInput && isNaN(eVal)) {
+                    expInput.focus();
+                    playClickSound();
+                    return;
+                }
+            }
+            if (eVal === expected && (isNaN(tVal) || tVal === expected)) {
+                if (totalInput && isNaN(tVal)) {
+                    totalInput.focus();
+                    playClickSound();
+                    return;
+                }
+            }
+
+            if (tVal === expected && eVal === expected) {
+                playChimeSound();
+                row.completed = true;
+                renderPresetCards();
+                renderObservationTable();
+            } else if (!isNaN(tVal) && !isNaN(eVal)) {
+                playThudSound();
+                const tr = document.getElementById(`obs-row-${idx}`);
+                tr.classList.add('animate-shake', 'bg-rose-50');
+                setTimeout(() => tr.classList.remove('animate-shake', 'bg-rose-50'), 500);
+            }
+        }
+
+        function checkAllTableRows() {
+            let anyUpdated = false;
+            coreExperiments.forEach((row, idx) => {
+                if (row.completed) return;
+                const totalInput = document.getElementById(`tbl-total-${idx}`);
+                const expInput = document.getElementById(`tbl-exp-${idx}`);
+                const expected = row.m + row.n;
+                const tVal = totalInput ? parseInt(totalInput.value, 10) : NaN;
+                const eVal = expInput ? parseInt(expInput.value, 10) : NaN;
+
+                if (tVal === expected && eVal === expected) {
+                    row.completed = true;
+                    anyUpdated = true;
+                } else if (!isNaN(tVal) || !isNaN(eVal)) {
+                    const tr = document.getElementById(`obs-row-${idx}`);
+                    if (tr) {
+                        tr.classList.add('animate-shake', 'bg-rose-50');
+                        setTimeout(() => tr.classList.remove('animate-shake', 'bg-rose-50'), 500);
+                    }
+                }
+            });
+
+            if (anyUpdated) {
+                playChimeSound();
+                renderPresetCards();
+                renderObservationTable();
+            } else {
+                playThudSound();
+            }
+        }
+
+        // --- 7. RULE DISCOVERY VERIFICATION ---
+        function checkFinalRule() {
+            const word1Choice = document.getElementById('rule-select-word1').value;
+            const word2Choice = document.getElementById('rule-select-word2').value;
+            const opChoice = document.getElementById('rule-select-op').value;
+            const formulaChoice = document.getElementById('rule-select-formula').value;
+            const fb = document.getElementById('rule-check-feedback');
+
+            if (word1Choice === 'base' && word2Choice === 'exp' && opChoice === 'add' && formulaChoice === 'm+n') {
+                playFanfareSound();
+                launchConfetti();
+                fb.className = 'text-sm font-extrabold text-emerald-600';
+                fb.textContent = '🌟 Төгс! Та ижил суурьтай зэргүүдийг үржүүлэх чанарыг алдаагүй зөв томьёоллоо!';
+
+                const successCard = document.getElementById('discovery-success-card');
+                successCard.classList.remove('hidden');
+                renderMath(document.getElementById('katex-final-summary'), 'a^m \\cdot a^n = a^{m+n}');
+                successCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+                playThudSound();
+                fb.className = 'text-sm font-extrabold text-rose-600 animate-shake';
+                if (!word1Choice || !word2Choice || !opChoice || !formulaChoice) {
+                    fb.textContent = '⚠️ Бүх хоосон сонголтуудыг гүйцэд бөглөөрэй!';
+                } else {
+                    fb.textContent = '🤔 Ажиглалтын хүснэгтээ дахин нэг хараарай: Суурь хэвээр үлдсэн үү? Илтгэгчүүдийг яасан бэ?';
+                }
+            }
+        }
+
+        // --- 8. RESET ENTIRE LAB ---
+        function resetAllLab() {
+            playClickSound();
+            coreExperiments.forEach(e => e.completed = false);
+            activePresetIdx = 0;
+            customState = { base: '2', m: 3, n: 2 };
+            const baseInput = document.getElementById('baseInput');
+            const mSlider = document.getElementById('expMInput');
+            const nSlider = document.getElementById('expNInput');
+            if (baseInput) baseInput.value = '2';
+            if (mSlider) mSlider.value = '3';
+            if (nSlider) nSlider.value = '2';
+            document.getElementById('custom-m-val').textContent = '3';
+            document.getElementById('custom-n-val').textContent = '2';
+
+            explorerMode = 'preset';
+            setExplorerMode('preset');
+
+            document.getElementById('rule-select-word1').value = '';
+            document.getElementById('rule-select-word2').value = '';
+            document.getElementById('rule-select-op').value = '';
+            document.getElementById('rule-select-formula').value = '';
+            document.getElementById('rule-check-feedback').textContent = '';
+            document.getElementById('discovery-success-card').classList.add('hidden');
+
+            renderPresetCards();
+            renderObservationTable();
+            refreshWorkbenchDisplay();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- INITIALIZATION ---
+        window.onload = function () {
+            renderMath(document.getElementById('katex-formula-left'), 'a^m \\cdot a^n');
+            renderPresetCards();
+            renderObservationTable();
+            refreshWorkbenchDisplay();
+
+            // Allow Enter key inside workbench input
+            document.getElementById('verify-exp-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') verifyWorkbenchAnswer();
+            });
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сэдэлжүүлэлт: Бактерийн гайхамшигт үржил | 7-р анги</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Кирилл үсэг дэмждэг орчин үеийн фонтууд -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                        display: ['Rubik', 'sans-serif'],
+                    },
+                    animation: {
+                        'float-slow': 'floatSlow 3.5s ease-in-out infinite',
+                        'pop-in': 'popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'glow-pulse': 'glowPulse 2.5s ease-in-out infinite',
+                        'wiggle': 'wiggle 0.4s ease-in-out',
+                    },
+                    keyframes: {
+                        floatSlow: {
+                            '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+                            '50%': { transform: 'translateY(-6px) rotate(4deg)' },
+                        },
+                        popIn: {
+                            '0%': { transform: 'scale(0.2) rotate(-15deg)', opacity: '0' },
+                            '70%': { transform: 'scale(1.12) rotate(4deg)', opacity: '1' },
+                            '100%': { transform: 'scale(1) rotate(0deg)', opacity: '1' },
+                        },
+                        glowPulse: {
+                            '0%, 100%': { boxShadow: '0 0 25px rgba(16, 185, 129, 0.35), inset 0 0 25px rgba(16, 185, 129, 0.15)' },
+                            '50%': { boxShadow: '0 0 45px rgba(6, 182, 212, 0.55), inset 0 0 35px rgba(16, 185, 129, 0.25)' },
+                        },
+                        wiggle: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '25%': { transform: 'translateX(-6px)' },
+                            '75%': { transform: 'translateX(6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at 15% 15%, #e0f2fe 0%, #f0fdf4 45%, #eef2ff 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism карт */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+        }
+
+        /* Петрийн аяга доторх микроскопын тор ба хараалагч */
+        .petri-grid {
+            background-color: #061826;
+            background-image: 
+                radial-gradient(circle at center, rgba(16, 185, 129, 0.22) 0%, rgba(6, 24, 38, 0.95) 75%),
+                linear-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px, 24px 24px;
+        }
+
+        /* Бактерийн биеийн хэлбэр ба сүүл (flagella) */
+        .bacterium-body {
+            position: relative;
+            border-radius: 54% 46% 48% 52% / 55% 52% 48% 45%;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.65);
+            transition: transform 0.25s ease;
+        }
+        .bacterium-body:hover {
+            transform: scale(1.25) !important;
+            z-index: 20;
+        }
+
+        /* Баяр хүргэх конфетти */
+        .confetti-piece {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            top: -12px;
+            z-index: 9999;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            to {
+                transform: translateY(105vh) rotate(720deg);
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+    <!-- ========================================================= -->
+    <!-- 1. ДЭЭД ГАРЧИГ БА СУРАЛЦАХ ЗОРИЛГЫН ХЭСЭГ                 -->
+    <!-- ========================================================= -->
+    <header class="max-w-6xl mx-auto px-4 pt-6 pb-2">
+        <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-xl shadow-emerald-900/5 relative overflow-hidden">
+            <!-- Чимэглэлийн бүдэг тойргууд -->
+            <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none"></div>
+            <div class="absolute right-32 -bottom-12 w-36 h-36 rounded-full bg-sky-400/15 blur-2xl pointer-events-none"></div>
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            7-р анги • Математик
+                        </span>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                            Сэдэв: Натурал илтгэгчтэй зэргийн чанарууд
+                        </span>
+                    </div>
+                    <h1 class="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+                        <span class="text-3xl sm:text-4xl">🔬</span>
+                        <span>Сэдэлжүүлэлт: Бактерийн гайхамшигт үржил</span>
+                    </h1>
+                    <p class="text-slate-600 text-sm sm:text-base max-w-3xl leading-relaxed">
+                        <strong>Бодит амьдралын туршилт:</strong> Бидний эрүүл мэндэд тустай тарагны <strong>1 ширхэг ашигтай бактери</strong> дулаан орчинд <strong>1 цаг тутамд яг 2 хуваагдаж</strong> үрждэг. Цаг хугацаа өнгөрөхөд бактерийн тоо хэрхэн өсөхийг микроскопоор ажиглаж, математикийн <strong>"Зэрэг"</strong>-ийн нууцыг нээцгээе!
+                    </p>
+                </div>
+
+                <!-- Сурагчийн цуглуулсан од/оноо -->
+                <div class="shrink-0 self-start md:self-center bg-gradient-to-br from-amber-50 to-orange-100 border-2 border-amber-200/80 rounded-2xl px-5 py-3 text-center shadow-sm">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Судлаачийн оноо</div>
+                    <div class="font-display text-2xl sm:text-3xl font-extrabold text-amber-600 flex items-center justify-center gap-1 mt-0.5">
+                        <span>⭐</span> <span id="research-points">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- ҮНДСЭН АГУУЛГА                                            -->
+    <!-- ========================================================= -->
+    <main class="max-w-6xl mx-auto px-4 py-5 space-y-6">
+
+        <!-- 2. ИНТЕРАКТИВ ПЕТРИЙН АЯГА СИМУЛЯТОР БА ШУУД ҮЗҮҮЛЭЛТҮҮД -->
+        <section class="glass-card rounded-3xl p-5 sm:p-8 shadow-xl shadow-sky-900/5">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                
+                <!-- Зүүн/Дээд тал: Микроскопын Петрийн аяга -->
+                <div class="lg:col-span-6 flex flex-col items-center">
+                    <div class="relative flex items-center justify-center">
+                        <!-- Гаднах гэрэлтдэг хүрээ -->
+                        <div class="w-[300px] h-[300px] sm:w-[370px] sm:h-[370px] rounded-full p-3 bg-gradient-to-tr from-emerald-400 via-teal-300 to-sky-400 animate-glow-pulse shadow-2xl">
+                            <!-- Петрийн аяга (#petri-dish) -->
+                            <div id="petri-dish" class="petri-grid w-full h-full rounded-full relative overflow-hidden flex flex-wrap items-center justify-center content-center gap-1.5 sm:gap-2 p-7 sm:p-9 border-4 border-slate-900/60">
+                                <!-- Микроскопын хараалагч зураас (Reticle) -->
+                                <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-25">
+                                    <div class="w-full h-[1px] bg-sky-300"></div>
+                                    <div class="h-full w-[1px] bg-sky-300 absolute"></div>
+                                    <div class="w-44 h-44 rounded-full border border-dashed border-sky-300 absolute"></div>
+                                </div>
+                                <!-- Эхний 1 бактери JS-ээр энд үүснэ -->
+                            </div>
+                        </div>
+
+                        <!-- Дээд талын амьд төлөвийн шошго -->
+                        <div class="absolute -top-3 bg-slate-900 text-emerald-400 border border-emerald-500/40 px-4 py-1 rounded-full text-xs font-extrabold tracking-wide shadow-lg flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span>МИКРОСКОП: 400× ӨСГӨЛТ</span>
+                        </div>
+                    </div>
+
+                    <!-- Удирдлагын товчнууд -->
+                    <div class="flex flex-wrap items-center justify-center gap-3 mt-6 w-full">
+                        <button id="btn-advance-hour" onclick="advanceHour()" class="flex-1 sm:flex-initial min-w-[215px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 hover:from-emerald-600 hover:to-cyan-700 text-white font-display font-extrabold text-base sm:text-lg shadow-lg shadow-emerald-500/30 active:scale-95 transition-all flex items-center justify-center gap-2.5">
+                            <span class="text-xl">⏱️</span>
+                            <span>+1 цаг өнгөрлөө</span>
+                        </button>
+
+                        <button onclick="resetSimulator()" class="py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 font-extrabold text-sm sm:text-base border-2 border-slate-200 shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                            <span>🔄</span>
+                            <span>Дахин эхлүүлэх</span>
+                        </button>
+                    </div>
+                    <p id="sim-status-hint" class="text-xs font-bold text-slate-500 mt-2.5 text-center">
+                        Дээрх товчийг дарж 1 цаг тутамд бактери хэрхэн 2 дахин өсөхийг хараарай (0–7 цаг).
+                    </p>
+                </div>
+
+                <!-- Баруун тал: 4 Шууд үзүүлэлт (Badges) ба Задаргаа -->
+                <div class="lg:col-span-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                            <span>📊</span> <span>Туршилтын шууд үзүүлэлтүүд</span>
+                        </h2>
+                        <span id="hour-progress-pill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800">
+                            Алхам: 0 / 7 цаг
+                        </span>
+                    </div>
+
+                    <!-- 4 үзүүлэлтийн карт -->
+                    <div class="grid grid-cols-2 gap-3.5">
+                        <!-- 1. Өнгөрсөн хугацаа -->
+                        <div class="bg-white rounded-2xl p-4 border-2 border-sky-100 shadow-sm">
+                            <div class="text-xs font-extrabold text-sky-600 uppercase flex items-center gap-1.5">
+                                <span>⏳</span> <span>Өнгөрсөн хугацаа (t)</span>
+                            </div>
+                            <div id="readout-time" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                                0 цаг
+                            </div>
+                            <div class="text-[11px] font-semibold text-slate-400 mt-0.5">Хуваагдлын тоо</div>
+                        </div>
+
+                        <!-- 2. Нийт бактерийн тоо -->
+                        <div class="bg-white rounded-2xl p-4 border-2 border-emerald-100 shadow-sm">
+                            <div class="text-xs font-extrabold text-emerald-600 uppercase flex items-center gap-1.5">
+                                <span>🦠</span> <span>Нийт бактери (N)</span>
+                            </div>
+                            <div id="readout-count" class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">
+                                1 ширхэг
+                            </div>
+                            <div class="text-[11px] font-semibold text-slate-400 mt-0.5">Аяга доторх нийт тоо</div>
+                        </div>
+
+                        <!-- 3. Зэрэг хэлбэр -->
+                        <div class="bg-gradient-to-br from-indigo-600 to-purple-600 rounded-2xl p-4 text-white shadow-md">
+                            <div class="text-xs font-extrabold text-indigo-200 uppercase flex items-center gap-1.5">
+                                <span>⚡</span> <span>Зэрэг хэлбэр (2<sup class="text-[10px]">t</sup>)</span>
+                            </div>
+                            <div id="readout-power" class="font-display text-3xl sm:text-4xl font-extrabold mt-1">
+                                2<sup class="text-xl">0</sup>
+                            </div>
+                            <div class="text-[11px] font-semibold text-indigo-200 mt-0.5">Товч бичиглэл</div>
+                        </div>
+
+                        <!-- 4. Суурь ба Илтгэгчийн тайлбар -->
+                        <div class="bg-amber-50/90 rounded-2xl p-4 border-2 border-amber-200/80 shadow-sm">
+                            <div class="text-xs font-extrabold text-amber-700 uppercase flex items-center gap-1.5">
+                                <span>🔑</span> <span>Бүтэц</span>
+                            </div>
+                            <div class="mt-1.5 space-y-1 text-xs sm:text-sm font-bold text-slate-700">
+                                <div>Суурь: <span class="px-2 py-0.5 rounded bg-white text-indigo-700 font-extrabold">2</span> (2 дахин өснө)</div>
+                                <div>Илтгэгч: <span id="readout-exp-num" class="px-2 py-0.5 rounded bg-white text-amber-700 font-extrabold">0</span> (цаг)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Үржвэр хэлбэрийн дэлгэрэнгүй самбар -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border border-slate-700 shadow-inner">
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-400 mb-1.5">
+                            Үржвэр хэлбэрээр задалж бичвэл:
+                        </div>
+                        <div id="readout-product" class="font-display text-base sm:text-lg font-bold text-amber-300 break-words leading-relaxed">
+                            1 = 2<sup>0</sup> (Эхлэл: хараахан хуваагдаагүй байна)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. ӨСӨЛТИЙН ТҮҮХИЙН ХҮСНЭГТ БА ГРАФИК ХАРЬЦУУЛАЛТ -->
+        <section class="glass-card rounded-3xl p-5 sm:p-8 shadow-xl shadow-indigo-900/5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                <div>
+                    <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+                        <span>📈</span> <span>Бактерийн өсөлтийн тэмдэглэлийн хүснэгт</span>
+                    </h2>
+                    <p class="text-slate-500 text-xs sm:text-sm mt-0.5">
+                        "+1 цаг өнгөрлөө" товчийг дарах бүрт доорх хүснэгтийн мөрүүд автоматаар бөглөгдөнө.
+                    </p>
+                </div>
+                <span class="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-xl self-start sm:self-center">
+                    0-ээс 7 цаг хүртэлх ажиглалт
+                </span>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100/90 text-slate-600 text-xs uppercase font-extrabold border-b border-slate-200">
+                            <th class="py-3.5 px-4">Цаг (t)</th>
+                            <th class="py-3.5 px-4">Үржвэр бичиглэл</th>
+                            <th class="py-3.5 px-4">Зэрэг (2<sup>t</sup>)</th>
+                            <th class="py-3.5 px-4">Бактерийн тоо</th>
+                            <th class="py-3.5 px-4 hidden sm:table-cell">Өсөлтийн харьцуулалт</th>
+                        </tr>
+                    </thead>
+                    <tbody id="growth-table-body" class="divide-y divide-slate-100 text-sm font-bold">
+                        <!-- JS-ээр 0-7 цагийн мөрүүд үүснэ -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. НЭЭЛТИЙН АСУУЛТУУД (ЗЭРГИЙН ЧАНАР РУУ ХӨТЛӨХ ГҮҮР) -->
+        <section class="glass-card rounded-3xl p-5 sm:p-8 shadow-xl shadow-purple-900/5 border-2 border-indigo-100">
+            <div class="mb-6">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800">
+                    💡 Оюун ухааны сорил • Дүгнэлт хийцгээе
+                </span>
+                <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">
+                    Ажиглалтаа ашиглан дараах 2 асуултад хариулаарай!
+                </h2>
+                <p class="text-slate-600 text-sm mt-0.5">
+                    Эдгээр асуулт нь өнөөдрийн үзэх <strong>"Натурал илтгэгчтэй зэргийн чанарууд"</strong> хичээлийн гол түлхүүр юм.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Асуулт 1: Зэргийн тодорхойлолт -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border-2 border-slate-200/80 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-xs font-extrabold">Асуулт 1 • Товч бичиглэл</span>
+                            <span id="q1-badge" class="text-xs font-extrabold text-slate-400">Хариулаагүй</span>
+                        </div>
+                        <p class="font-bold text-slate-800 text-base leading-relaxed">
+                            Хэрэв <strong>10 цаг</strong> өнгөрвөл <span class="font-display text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">2 × 2 × 2 × ... × 2</span> гэж 10 удаа урт үржвэр бичихийн оронд хэрхэн товч бичих вэ?
+                        </p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <button onclick="checkQuestion1('2x10', this)" class="q1-btn py-3 px-2 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 font-display font-extrabold text-base sm:text-lg text-slate-800 transition active:scale-95">
+                                2 × 10
+                            </button>
+                            <button onclick="checkQuestion1('2^10', this)" class="q1-btn py-3 px-2 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 font-display font-extrabold text-base sm:text-lg text-slate-800 transition active:scale-95">
+                                2<sup>10</sup>
+                            </button>
+                            <button onclick="checkQuestion1('10^2', this)" class="q1-btn py-3 px-2 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 font-display font-extrabold text-base sm:text-lg text-slate-800 transition active:scale-95">
+                                10<sup>2</sup>
+                            </button>
+                        </div>
+                        <div id="q1-feedback" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold leading-relaxed"></div>
+                    </div>
+                </div>
+
+                <!-- Асуулт 2: Ижил суурьтай зэргүүдийг үржүүлэх чанар руу хөтлөх -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border-2 border-slate-200/80 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 text-xs font-extrabold">Асуулт 2 • Шинэ чанарын нээлт</span>
+                            <span id="q2-badge" class="text-xs font-extrabold text-slate-400">Хариулаагүй</span>
+                        </div>
+                        <p class="font-bold text-slate-800 text-base leading-relaxed">
+                            Эхний <strong>2 цагт</strong> бактери <span class="font-display text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">2<sup>2</sup></span> (4 ширхэг) болж өссөн. Дараагийн <strong>3 цагт</strong> тус бүр <span class="font-display text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">2<sup>3</sup></span> (8 ширхэг) дахин үржсэн бол нийт <strong>5 цагийн</strong> дараа хэдэн бактери болох вэ?
+                            <span class="block mt-1 font-display text-indigo-700">2<sup>2</sup> × 2<sup>3</sup> = ?</span>
+                        </p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <button onclick="checkQuestion2('2^5', this)" class="q2-btn py-3 px-2 rounded-xl border-2 border-slate-200 hover:border-purple-400 hover:bg-purple-50 font-display font-extrabold text-base sm:text-lg text-slate-800 transition active:scale-95">
+                                2<sup>5</sup>
+                            </button>
+                            <button onclick="checkQuestion2('2^6', this)" class="q2-btn py-3 px-2 rounded-xl border-2 border-slate-200 hover:border-purple-400 hover:bg-purple-50 font-display font-extrabold text-base sm:text-lg text-slate-800 transition active:scale-95">
+                                2<sup>6</sup>
+                            </button>
+                            <button onclick="checkQuestion2('4^5', this)" class="q2-btn py-3 px-2 rounded-xl border-2 border-slate-200 hover:border-purple-400 hover:bg-purple-50 font-display font-extrabold text-base sm:text-lg text-slate-800 transition active:scale-95">
+                                4<sup>5</sup>
+                            </button>
+                        </div>
+                        <div id="q2-feedback" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold leading-relaxed"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Хөл хэсэг -->
+    <footer class="max-w-6xl mx-auto px-4 py-6 text-center text-xs font-semibold text-slate-400">
+        7-р ангийн Математик • "Натурал илтгэгчтэй зэргийн чанарууд" хичээлийн Сэдэлжүүлэлтийн хэсэг
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT ИНТЕРАКТИВ ЛОГИК                               -->
+    <!-- ========================================================= -->
+    <script>
+        // Төлөвийн хувьсагчид
+        let currentHour = 0;
+        const maxHour = 7;
+        let unlockedHours = new Set([0]);
+        let points = 0;
+        let q1Solved = false;
+        let q2Solved = false;
+
+        // Бактерийн өнгөний сонголтууд (хүүхдэд сонирхолтой, тод өнгөнүүд)
+        const bacteriaThemes = [
+            { bg: 'from-emerald-400 to-teal-600', tail: '#34d399' },
+            { bg: 'from-cyan-400 to-blue-600', tail: '#38bdf8' },
+            { bg: 'from-lime-400 to-green-600', tail: '#a3e635' },
+            { bg: 'from-teal-300 to-emerald-600', tail: '#2dd4bf' }
+        ];
+
+        // Оноо нэмэх функц
+        function addPoints(amount) {
+            points += amount;
+            const el = document.getElementById('research-points');
+            el.textContent = points;
+            el.parentElement.classList.add('scale-110');
+            setTimeout(() => el.parentElement.classList.remove('scale-110'), 250);
+        }
+
+        // Баяр хүргэх конфетти
+        function launchConfetti() {
+            const colors = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899'];
+            for (let i = 0; i < 36; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece rounded-sm';
+                piece.style.left = Math.random() * 100 + 'vw';
+                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.animationDuration = (Math.random() * 1.4 + 1.4) + 's';
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 3000);
+            }
+        }
+
+        // Петрийн аяга дотор бактериудыг зурах
+        function renderPetriDish() {
+            const dish = document.getElementById('petri-dish');
+            // Микроскопын хараалагч торыг авч үлдээд хуучин бактериудыг цэвэрлэнэ
+            const reticle = dish.querySelector('div');
+            dish.innerHTML = '';
+            if (reticle) dish.appendChild(reticle);
+
+            const count = Math.pow(2, currentHour); // 1-ээс 128 хүртэл
+
+            // Бактерийн тооноос хамаарч хэмжээг автоматаар тохируулах (128 ширхэг бүгд багтана)
+            let sizeClasses = 'w-14 h-14';
+            let showEyes = true;
+            if (count === 2) { sizeClasses = 'w-12 h-12'; }
+            else if (count === 4) { sizeClasses = 'w-10 h-10'; }
+            else if (count === 8) { sizeClasses = 'w-8 h-8'; }
+            else if (count === 16) { sizeClasses = 'w-6 h-6'; }
+            else if (count === 32) { sizeClasses = 'w-4 h-4'; showEyes = false; }
+            else if (count === 64) { sizeClasses = 'w-3 h-3'; showEyes = false; }
+            else if (count === 128) { sizeClasses = 'w-2 h-2'; showEyes = false; }
+
+            for (let i = 0; i < count; i++) {
+                const theme = bacteriaThemes[i % bacteriaThemes.length];
+                const bac = document.createElement('div');
+                bac.className = `bacterium-body ${sizeClasses} bg-gradient-to-br ${theme.bg} flex items-center justify-center animate-pop-in cursor-pointer shrink-0`;
+                bac.style.animationDelay = `${Math.min(i * 6, 250)}ms`;
+                bac.title = `Бактери #${i + 1}`;
+
+                if (showEyes) {
+                    // Хөөрхөн нүдтэй бактерийн нүүр
+                    bac.innerHTML = `
+                        <div class="flex items-center gap-[2px] pointer-events-none">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white flex items-center justify-center">
+                                <span class="w-0.5 h-0.5 rounded-full bg-slate-900"></span>
+                            </span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-white flex items-center justify-center">
+                                <span class="w-0.5 h-0.5 rounded-full bg-slate-900"></span>
+                            </span>
+                        </div>
+                    `;
+                }
+                dish.appendChild(bac);
+            }
+        }
+
+        // Шууд үзүүлэлтүүдийг шинэчлэх
+        function updateReadouts() {
+            const count = Math.pow(2, currentHour);
+            document.getElementById('readout-time').textContent = `${currentHour} цаг`;
+            document.getElementById('readout-count').textContent = `${count} ширхэг`;
+            document.getElementById('readout-power').innerHTML = `2<sup class="text-xl">${currentHour}</sup>`;
+            document.getElementById('readout-exp-num').textContent = currentHour;
+            document.getElementById('hour-progress-pill').textContent = `Алхам: ${currentHour} / ${maxHour} цаг`;
+
+            const prodEl = document.getElementById('readout-product');
+            if (currentHour === 0) {
+                prodEl.innerHTML = `1 = 2<sup>0</sup> <span class="text-slate-400 text-sm font-normal">(Эхлэл: хараахан хуваагдаагүй байна)</span>`;
+            } else {
+                const factors = Array(currentHour).fill('2').join(' × ');
+                prodEl.innerHTML = `${factors} = <span class="text-emerald-400">2<sup>${currentHour}</sup></span> = <span class="text-white">${count}</span>`;
+            }
+
+            // Товчны төлөв шалгах
+            const btn = document.getElementById('btn-advance-hour');
+            const hint = document.getElementById('sim-status-hint');
+            if (currentHour >= maxHour) {
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                hint.innerHTML = `<span class="text-emerald-700 font-extrabold">🎉 7 цагийн дотор 128 бактери боллоо! Одоо доорх хүснэгт ба 2 асуултыг судлаарай.</span>`;
+            } else {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                hint.textContent = `Дээрх товчийг дарж 1 цаг тутамд бактери хэрхэн 2 дахин өсөхийг хараарай (0–7 цаг).`;
+            }
+        }
+
+        // Өсөлтийн түүхийн хүснэгтийг шинэчлэх
+        function renderGrowthTable() {
+            const tbody = document.getElementById('growth-table-body');
+            tbody.innerHTML = '';
+
+            for (let h = 0; h <= maxHour; h++) {
+                const isRevealed = unlockedHours.has(h);
+                const isCurrent = (h === currentHour);
+                const count = Math.pow(2, h);
+                const barWidth = Math.max((count / 128) * 100, 3);
+
+                const tr = document.createElement('tr');
+                tr.className = isCurrent
+                    ? 'bg-emerald-50/90 text-emerald-950 transition-colors'
+                    : (isRevealed ? 'bg-white text-slate-700' : 'bg-slate-50/60 text-slate-400');
+
+                let productText = '—';
+                let powerText = '—';
+                let countText = '???';
+
+                if (isRevealed) {
+                    productText = h === 0 ? '1 (хуваагдаагүй)' : Array(h).fill('2').join(' × ');
+                    powerText = `2<sup>${h}</sup>`;
+                    countText = `${count} ширхэг`;
+                }
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-display font-extrabold whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5">
+                            ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>' : ''}
+                            ${h} цаг
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-display ${isRevealed ? 'text-indigo-700' : ''}">${productText}</td>
+                    <td class="py-3 px-4 font-display text-base ${isRevealed ? 'text-purple-700 font-extrabold' : ''}">${powerText}</td>
+                    <td class="py-3 px-4 font-display ${isRevealed ? 'text-emerald-700 font-extrabold' : ''}">${countText}</td>
+                    <td class="py-3 px-4 hidden sm:table-cell w-44">
+                        ${isRevealed ? `
+                            <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                                <div class="bg-gradient-to-r from-emerald-400 to-teal-600 h-full rounded-full transition-all duration-500" style="width: ${barWidth}%;"></div>
+                            </div>
+                        ` : '<span class="text-xs italic">Нээгдээгүй</span>'}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // "+1 цаг өнгөрлөө" товч дарах үед
+        function advanceHour() {
+            if (currentHour >= maxHour) return;
+            currentHour++;
+            if (!unlockedHours.has(currentHour)) {
+                unlockedHours.add(currentHour);
+                addPoints(5);
+            }
+            renderPetriDish();
+            updateReadouts();
+            renderGrowthTable();
+        }
+
+        // "Дахин эхлүүлэх" товч дарах үед
+        function resetSimulator() {
+            currentHour = 0;
+            renderPetriDish();
+            updateReadouts();
+            renderGrowthTable();
+        }
+
+        // ==========================================
+        // НЭЭЛТИЙН 2 АСУУЛТЫН ШАЛГАЛТ
+        // ==========================================
+        function checkQuestion1(choice, btnEl) {
+            const fb = document.getElementById('q1-feedback');
+            const badge = document.getElementById('q1-badge');
+            fb.classList.remove('hidden');
+
+            // Бүх товчны өнгийг сэргээх
+            document.querySelectorAll('.q1-btn').forEach(b => {
+                b.className = 'q1-btn py-3 px-2 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 font-display font-extrabold text-base sm:text-lg text-slate-800 transition active:scale-95';
+            });
+
+            if (choice === '2^10') {
+                btnEl.className = 'q1-btn py-3 px-2 rounded-xl border-2 border-emerald-500 bg-emerald-100 font-display font-extrabold text-base sm:text-lg text-emerald-900 shadow-sm';
+                badge.className = 'text-xs font-extrabold text-emerald-600';
+                badge.textContent = '✅ Зөв хариуллаа';
+
+                fb.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-bold leading-relaxed bg-emerald-50 text-emerald-900 border border-emerald-200';
+                fb.innerHTML = '🎉 <strong>Яг зөв!</strong> 2-ыг өөрөөр нь 10 удаа үржүүлэхийг <strong>2<sup>10</sup></strong> гэж бичнэ (1024 бактери болно). Харин 2 × 10 гэдэг нь 2-ыг 10 удаа <em>нэмсэнтэй</em> тэнцүү буюу ердөө 20 юм!';
+
+                if (!q1Solved) {
+                    q1Solved = true;
+                    addPoints(15);
+                    if (q2Solved) launchConfetti();
+                }
+            } else {
+                btnEl.className = 'q1-btn py-3 px-2 rounded-xl border-2 border-rose-500 bg-rose-100 font-display font-extrabold text-base sm:text-lg text-rose-900 animate-wiggle';
+                badge.className = 'text-xs font-extrabold text-rose-600';
+                badge.textContent = '❌ Дахин бодоорой';
+
+                fb.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-bold leading-relaxed bg-rose-50 text-rose-900 border border-rose-200';
+                fb.innerHTML = choice === '2x10'
+                    ? '🤔 <strong>2 × 10 = 20</strong> болчихно шүү дээ! Энд 2-ыг 10 удаа <em>үржүүлж</em> байгаа учраас суурь нь 2, илтгэгч нь 10 байх ёстой.'
+                    : '🤔 <strong>10<sup>2</sup></strong> гэдэг нь 10 × 10 = 100 гэсэн үг. Бид 2-ыг 10 удаа үржүүлж байгаа тул суурь нь 2 байна.';
+            }
+        }
+
+        function checkQuestion2(choice, btnEl) {
+            const fb = document.getElementById('q2-feedback');
+            const badge = document.getElementById('q2-badge');
+            fb.classList.remove('hidden');
+
+            document.querySelectorAll('.q2-btn').forEach(b => {
+                b.className = 'q2-btn py-3 px-2 rounded-xl border-2 border-slate-200 hover:border-purple-400 hover:bg-purple-50 font-display font-extrabold text-base sm:text-lg text-slate-800 transition active:scale-95';
+            });
+
+            if (choice === '2^5') {
+                btnEl.className = 'q2-btn py-3 px-2 rounded-xl border-2 border-emerald-500 bg-emerald-100 font-display font-extrabold text-base sm:text-lg text-emerald-900 shadow-sm';
+                badge.className = 'text-xs font-extrabold text-emerald-600';
+                badge.textContent = '✅ Зөв хариуллаа';
+
+                fb.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-bold leading-relaxed bg-emerald-50 text-emerald-900 border border-emerald-200';
+                fb.innerHTML = `
+                    🌟 <strong>Гайхалтай нээлт!</strong> Задалж харвал:<br>
+                    <span class="font-display text-indigo-800 block mt-1">2<sup>2</sup> × 2<sup>3</sup> = (2 × 2) × (2 × 2 × 2) = 2<sup>2 + 3</sup> = 2<sup>5</sup> = 32</span>
+                    Ижил суурьтай зэргүүдийг үржүүлэхдээ суурийг хэвээр үлдээж, <strong>илтгэгчдийг нэмдэг</strong> байх нь!
+                `;
+
+                if (!q2Solved) {
+                    q2Solved = true;
+                    addPoints(20);
+                    launchConfetti();
+                }
+            } else {
+                btnEl.className = 'q2-btn py-3 px-2 rounded-xl border-2 border-rose-500 bg-rose-100 font-display font-extrabold text-base sm:text-lg text-rose-900 animate-wiggle';
+                badge.className = 'text-xs font-extrabold text-rose-600';
+                badge.textContent = '❌ Дахин бодоорой';
+
+                fb.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-bold leading-relaxed bg-rose-50 text-rose-900 border border-rose-200';
+                fb.innerHTML = choice === '2^6'
+                    ? '🤔 Илтгэгчдийг үржүүлээд 2 × 3 = 6 болгочихлоо! Үржвэрийг задалж тоолоорой: (2 × 2) дээр (2 × 2 × 2)-ыг үржүүлбэл нийт хэдэн ширхэг 2 байна вэ?'
+                    : '🤔 Сууриудыг хооронд нь үржүүлж болохгүй ээ! 4 × 8 = 32 бөгөөд хүснэгтээс харвал 32 нь <strong>2-ын хэдэн зэрэг</strong> байсан бэ?';
+            }
+        }
+
+        // Хуудас ачаалагдах үед эхлүүлэх
+        window.onload = function() {
+            renderPetriDish();
+            updateReadouts();
+            renderGrowthTable();
+        };
+    </script>
+</body>
+</html>
